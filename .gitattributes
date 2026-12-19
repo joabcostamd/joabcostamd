@@ -1,0 +1,66 @@
+# Modelo canonico de .gitattributes para projeto que NAO e Godot.
+# Instalado por kit/portao_docs.py --arrumar APENAS quando o projeto ainda nao
+# tem um. Se ja existe, o portao nao toca: .gitattributes de projeto com asset
+# costuma trazer regras de LFS, e sobrescrever isso corromperia binario.
+#
+# POR QUE ISTO EXISTE (medido em 31/08/2026, e vale para qualquer pilha):
+# o Windows com core.autocrlf=true reescreve LF para CRLF ao fazer checkout.
+# Resultado: o git passa a chamar de "modificado" arquivo de conteudo
+# IDENTICO. Com duas maquinas, esse ruido esconde a alteracao de verdade no
+# git status -- e o hook de SessionStart le git status para avisar.
+
+# O git normaliza para LF no repositorio e entrega o do sistema no checkout.
+* text=auto
+
+# Os arquivos GERADOS pelo harness nascem em LF. Sem `eol=lf` eles
+# voltariam em CRLF no checkout do Windows, o gerador os veria defasados a cada
+# execucao, e as duas maquinas passariam a conflitar por conteudo identico.
+# Regra posterior vence, entao estas linhas ficam depois do `*`.
+CLAUDE.md            text eol=lf
+AGENTS.md            text eol=lf
+REGRAS-DO-HARNESS.md text eol=lf
+
+# SCRIPT DE SHELL PRECISA DE LF SEMPRE, inclusive num checkout Windows.
+# `#!/bin/sh` seguido de CR faz o kernel procurar um interpretador chamado
+# "sh\r", e o erro e `bad interpreter: No such file or directory` -- que acusa
+# o arquivo do interpretador, nao o fim de linha (M-10).
+*.sh   text eol=lf
+*.bash text eol=lf
+
+# E `.bat`/`.cmd` precisam de CRLF pelo motivo oposto: o cmd.exe do Windows
+# corta o ultimo caractere de uma linha terminada so em LF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# BINARIO EXPLICITO. `text=auto` acerta a maioria por heuristica, mas
+# heuristica erra em silencio -- e um binario "normalizado" e um binario
+# corrompido, sem erro no momento em que acontece.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
+*.gz   binary
+*.7z   binary
+*.ogg  binary
+*.wav  binary
+*.mp3  binary
+*.mp4  binary
+*.ttf  binary
+*.otf  binary
+*.woff binary
+*.woff2 binary
+
+# ARQUIVO DE TRAVA gera diff enorme e ninguem o le a mao. Marcar como
+# `linguist-generated` tira do diff por padrao no GitHub sem tira-lo do
+# repositorio -- ele continua versionado, que e o que importa para reproduzir
+# a instalacao.
+package-lock.json  linguist-generated=true
+yarn.lock          linguist-generated=true
+pnpm-lock.yaml     linguist-generated=true
+pubspec.lock       linguist-generated=true
+poetry.lock        linguist-generated=true
+Cargo.lock         linguist-generated=true
